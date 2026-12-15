@@ -2,7 +2,7 @@
 
 A course discovery marketplace that aggregates course listings **only from sources that authorize it**, tracks prices honestly, and handles customer course requests.
 
-**Status: Phases 0–1 complete.** Design documents, a tested database schema, seed data and CI. The schema is live on Supabase project `dbdwphgptjfuaibwvfxx` (region eu-west-3, Paris). Application code arrives phase by phase (see the roadmap).
+**Status: Phases 0–2 complete.** Design documents, a tested database schema, seed data, CI, and the Python ingestion service ([`services/ingestion`](services/ingestion/README.md)). The schema is live on Supabase project `dbdwphgptjfuaibwvfxx` (region eu-west-3, Paris). Application code arrives phase by phase (see the roadmap).
 
 ## Documents
 

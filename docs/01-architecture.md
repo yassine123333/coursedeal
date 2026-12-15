@@ -57,7 +57,7 @@ flowchart LR
 | Web app | Next.js (App Router), TypeScript, Tailwind | Public catalog, search, request form, contact, admin dashboard | Cloudflare Workers via `@opennextjs/cloudflare` (Vercel Hobby only while non-commercial) |
 | Database | Supabase Postgres | Catalog, prices, requests, sync logs; RLS for access control; full-text + trigram search | Supabase Free (500 MB/project) |
 | Auth | Supabase Auth | Admin login (e-mail magic link); admins listed in `admin_users` | Supabase Free |
-| Ingestion | Python 3.12, `httpx`, `pydantic`, `tenacity`, `supabase-py` | Source adapters, normalization, dedup, upsert, staleness | Runs inside GitHub Actions |
+| Ingestion | Python 3.12, `httpx`, `pydantic`, `psycopg` | Source adapters, normalization, dedup, upsert, staleness | Runs inside GitHub Actions |
 | Scheduler | GitHub Actions cron + `workflow_dispatch` | Daily sync; manual refresh from admin | Free (public repo) / 2,000 min/month (private) |
 | Anti-spam | Cloudflare Turnstile | Captcha on request and contact forms | Free |
 | E-mail | Resend or Brevo free tier (Phase 5) | Notify admin of new requests; reply to customers | Free tier |
@@ -90,7 +90,8 @@ flowchart LR
 | Variable | Used by | Secret? |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Web (browser + server) | No (public by design; RLS protects data) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Web server routes, ingestion | **Yes** |
+| `SUPABASE_SERVICE_ROLE_KEY` | Web server routes | **Yes** |
+| `DATABASE_URL` (Supabase *session pooler* connection string) | Ingestion (direct SQL via psycopg) | **Yes** (contains the DB password) |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Web | Secret key: yes |
 | `GITHUB_DISPATCH_TOKEN` (fine-grained, Actions: write on this repo only) | Web admin "Refresh now" | **Yes** |
 | `INGEST_USER_AGENT` | Ingestion | No |

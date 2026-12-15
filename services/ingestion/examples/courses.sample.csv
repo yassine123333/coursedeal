@@ -1,0 +1,4 @@
+course_url,title,platform,platform_course_id,instructors,language,category,rating,rating_count,list_price,currency,advertised_price,coupon_code,coupon_expires_at
+https://www.udemy.com/course/example-sql-for-beginners/,Sample: SQL for Beginners,udemy,,Jane Doe,en,Development,4.5,1200,49.99,USD,0,SAMPLE100,2099-12-31T23:59:00+00:00
+https://www.udemy.com/course/example-design-basics/,Sample: Design Basics,,,John Roe;Mary Poe,en,Design,,,29.99,USD,,,
+https://www.udemy.com/course/example-cours-de-marketing/,Sample: Cours de marketing,,,Amina Ben Ali,fr,Marketing,4.2,310,,,,,

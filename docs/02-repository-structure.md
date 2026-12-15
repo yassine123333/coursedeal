@@ -24,12 +24,13 @@ coursedeal/
 │       ├── schema_rules_test.sql              ✅  32 behavioural checks
 │       └── run.sh                             ✅
 ├── services/
-│   └── ingestion/                             P2
+│   └── ingestion/                             ✅
 │       ├── pyproject.toml
 │       ├── src/coursedeal_ingest/
 │       │   ├── cli.py                         `python -m coursedeal_ingest sync --source <slug>`
 │       │   ├── config.py                      pydantic-settings, env vars
-│       │   ├── logging.py                     structured JSON logs
+│       │   ├── log.py                         structured JSON logs
+│       │   ├── errors.py
 │       │   ├── models.py                      RawListing, NormalizedCourse, PriceObservation
 │       │   ├── http.py                        polite client: rate limit, robots, retries, ETag
 │       │   ├── normalize.py                   URL canonicalisation, hashing, category mapping
@@ -39,8 +40,8 @@ coursedeal/
 │       │   └── adapters/
 │       │       ├── base.py                    SourceAdapter protocol + registry
 │       │       ├── manual_import.py           CSV/JSON import (authorized)
-│       │       ├── instructor_submissions.py  reads approved submissions (authorized)
-│       │       └── coursefolder.py            written, refuses to run unless authorized
+│       │       ├── instructor_submissions.py  P5: reads approved submissions (authorized)
+│       │       └── coursefolder.py            locked skeleton, refuses to run unless authorized
 │       └── tests/                             pytest, recorded fixtures, no live network
 ├── apps/
 │   └── web/                                   P4–P5
