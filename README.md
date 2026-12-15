@@ -1,0 +1,59 @@
+# CourseDeal
+
+A course discovery marketplace that aggregates course listings **only from sources that authorize it**, tracks prices honestly, and handles customer course requests.
+
+**Status: Phases 0–1 complete.** Design documents, a tested database schema, seed data and CI. The schema is live on Supabase project `dbdwphgptjfuaibwvfxx` (region eu-west-3, Paris). Application code arrives phase by phase (see the roadmap).
+
+## Documents
+
+1. [System architecture](docs/01-architecture.md)
+2. [Repository structure](docs/02-repository-structure.md)
+3. [Database schema](docs/03-database-schema.md) — SQL in [`supabase/migrations/`](supabase/migrations/)
+4. [Data-source permission & feasibility assessment](docs/04-source-permission-assessment.md) — **read this first**
+5. [Development roadmap](docs/05-roadmap.md)
+
+## Key finding
+
+CourseFolder (coursefolder.net) offers no API, no feed, and no reachable terms granting reuse. Most of its content (descriptions, images) belongs to Udemy instructors. Its adapter therefore ships **disabled**, and the database will not let it be enabled until written permission is recorded. Udemy's Affiliate API has been closed to access since January 2025. The MVP's authorized sources are **instructor submissions** and **manual admin import**.
+
+## Stack
+
+Next.js · TypeScript · Tailwind CSS · Python 3.12 · Supabase (Postgres + Auth) · GitHub Actions · Cloudflare Workers (or Vercel Hobby while non-commercial)
+
+## Run the schema tests locally
+
+Requires `psql` and a Postgres 15+ server where you can create databases:
+
+```bash
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres bash supabase/tests/run.sh
+```
+
+Or with Docker:
+
+```bash
+docker run -d --name cd-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres bash supabase/tests/run.sh
+```
+
+Expected last line: `ALL SCHEMA TESTS PASSED`.
+
+## Apply the schema to Supabase
+
+```bash
+npm i -g supabase            # or: brew install supabase/tap/supabase
+supabase login
+supabase init                # creates supabase/config.toml (keeps existing migrations)
+supabase link --project-ref dbdwphgptjfuaibwvfxx
+supabase migration list      # both migrations should show as applied on the remote
+```
+
+Then make yourself an admin (SQL editor, after signing in once through the app or the Auth dashboard):
+
+```sql
+insert into public.admin_users (user_id)
+select id from auth.users where email = 'you@example.com';
+```
+
+## Configuration
+
+Copy `.env.example` to `.env.local` (web) or `.env` (ingestion) and fill in values. Never commit real keys. The service-role key bypasses all row-level security.
