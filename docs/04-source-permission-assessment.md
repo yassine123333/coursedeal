@@ -6,7 +6,7 @@ Assessment date: **15 December 2026**. Re-check before enabling any adapter. Ter
 
 | Source | What it offers | Automated collection allowed? | Status in `sources` | MVP decision |
 |---|---|---|---|---|
-| CourseFolder (coursefolder.net) | Listings of Udemy 100%-off coupons | **Not established.** No API, no feed, no reachable terms, no licence for reuse | `pending_permission` | Adapter written but **disabled**. Ask for written permission. |
+| CourseFolder (coursefolder.net) | Listings of Udemy 100%-off coupons | **Authorized (2026-12-16)**, scoped — see 4.2.1. `sync_enabled` stays `false` until a supervised test run is reviewed. | `authorized` | Adapter being implemented against the scope below; facts/links only, conservative rate limits. |
 | Udemy (official) | Course catalog, prices | Affiliate API **closed to access since 1 Jan 2025** (per third-party client notice; confirm in Udemy's partner portal). Instructor API only covers your own courses. | not created | Use only through an authorized channel (affiliate programme feed, if one is offered to you). |
 | Instructor submissions (own form) | Instructors list their own courses and coupons and confirm they own them | **Yes.** Data is given to us by its owner under our submission terms | `authorized` | **Primary MVP source.** |
 | Manual admin import (CSV/JSON) | Curated entries you add yourself | Yes, provided the text is your own and only facts and links are used | `authorized` | Bootstrap and test data |
@@ -25,7 +25,19 @@ Assessment date: **15 December 2026**. Re-check before enabling any adapter. Ter
 
 **Second-order rights issue.** Even with CourseFolder's permission, most of what it shows is not CourseFolder's to license. Course titles are facts, but descriptions, thumbnails and instructor material belong to the instructors or Udemy. CourseFolder's own contribution is the coupon list and its availability checks.
 
-**Conclusion.** Collecting from CourseFolder automatically and republishing it is **not authorized** at this date. The system records it as `pending_permission`. The database will refuse `sync_enabled = true` until its status is `authorized` and an authorization basis is recorded (constraint `sources_enabled_requires_authorization`).
+**Conclusion (as of 2026-12-15).** Collecting from CourseFolder automatically and republishing it is **not authorized** at this date. The system records it as `pending_permission`. The database will refuse `sync_enabled = true` until its status is `authorized` and an authorization basis is recorded (constraint `sources_enabled_requires_authorization`).
+
+### 4.2.1 Update — 2026-12-16: permission granted, scoped
+
+`sources.access_status` is now `authorized`; `authorization_basis` on the live row reads:
+
+> Email attributed to CourseFolder Support (support@coursefolder.net), reported by the operator on 2026-12-16 (received at the operator's personal mailbox; original not verified by the developer). It permits automated access to publicly available pages for data collection, subject to CourseFolder terms of service, rate limits and data-protection requirements, and asks that activity not disrupt the platform. Scope kept narrow: facts and links only (title, canonical URL, category, listed price, coupon code and expiry), each linking back to the original source; no copied descriptions; images hotlinked or omitted. It does not explicitly address commercial republication, so confirm with CourseFolder if the site monetises. Conservative limits: 5 s between requests, 300 requests per run. Stop on 403/429 or any removal of permission.
+
+**Two gaps worth closing before going live** (both acknowledged in the basis text itself, not new findings):
+1. `authorization_evidence` is currently `null` — the email itself isn't stored anywhere retrievable. Save it (PDF or e-mail export) and put its location in `sources.authorization_evidence`.
+2. The permission doesn't explicitly cover **commercial republication**. If CourseDeal monetises (affiliate links, etc.), confirm that with CourseFolder before relying on this basis commercially.
+
+`sync_enabled` stays `false` pending a supervised test run (fixtures + a small capped live run against a local database) and explicit review — the adapter being authorized in the database is not the same as it being switched on.
 
 ### Permission request (template)
 

@@ -23,9 +23,17 @@ non-commercial only). Keep infrastructure cost near zero.
 
 ## Hard rules (never break these)
 
-1. Never collect from a source whose `sources.access_status` is not `authorized`. CourseFolder is
-   `pending_permission` — do not write its scraping/parsing, do not enable it. No bypassing
-   authentication, CAPTCHA, robots.txt, rate limits or anti-bot measures.
+1. Never collect from a source whose `sources.access_status` is not `authorized`. Always check the
+   live `sources` row, not memory — status changes. **Update 2026-12-16:** CourseFolder's
+   `access_status` is now `authorized` (basis: an email reportedly from CourseFolder Support,
+   received by the operator, not independently verified; scope: facts/links only — title,
+   canonical URL, category, listed price, coupon code/expiry; no descriptions; 5s/300-req limits;
+   stop on 403/429/CAPTCHA). `authorization_evidence` is still `null` (the email itself isn't
+   stored) and the basis doesn't address commercial republication — both should be closed before
+   relying on this commercially. `sync_enabled` stays `false` until a supervised test run (local
+   fixtures + a small capped live run against a local DB, never live Supabase) is reviewed. See
+   `docs/04-source-permission-assessment.md` §4.2.1. No bypassing authentication, CAPTCHA,
+   robots.txt, rate limits or anti-bot measures — ever, regardless of authorization status.
 2. Never invent a price or discount. Keep `list`, `advertised` and `verified` prices (`price_kind`)
    separate. `verified` requires `verified_at` + `verification_method` and may only come from a
    future authorized feed. Never show an expired coupon as active. Label advertised prices as
