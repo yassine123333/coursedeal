@@ -2,14 +2,16 @@
 
 A course discovery marketplace that aggregates course listings **only from sources that authorize it**, tracks prices honestly, and handles customer course requests.
 
-**Status: Phases 0–2 complete, Phase 3 (ingestion side) delivered, Phases 4–5 underway.** Design
-documents, a tested database schema, seed data, CI, the Python ingestion service
-([`services/ingestion`](services/ingestion/README.md), 47 tests), and the public + admin web app
-([`apps/web`](apps/web)): public pages, the request/contact/instructor-submission forms and their
-server routes, and the admin dashboard (magic-link login, requests queue, instructor-submissions
-review queue, sources, sync logs). The schema is live on Supabase project `dbdwphgptjfuaibwvfxx`
-(region eu-west-3, Paris). See [`docs/build-plan.md`](docs/build-plan.md) for how Phases 3–6 are
-being built and [`docs/05-roadmap.md`](docs/05-roadmap.md) for status.
+**Status: Phases 0–6 complete, Phase 7 (launch) next.** Design documents, a tested database
+schema, seed data, CI, the Python ingestion service ([`services/ingestion`](services/ingestion/README.md),
+47 tests), and the full web app ([`apps/web`](apps/web)): public catalog (home, categories, search,
+course detail with a price-history chart), the request/contact/instructor-submission forms and
+their server routes, the admin dashboard (magic-link login, requests queue, instructor-submissions
+review queue, sources, sync logs, a "Refresh now" button), and `sync.yml` (daily sync + weekly
+backup via GitHub Actions). The schema is live on Supabase project `dbdwphgptjfuaibwvfxx`
+(region eu-west-3, Paris); the web app has not yet been deployed or connected to it (Phase 7).
+See [`docs/build-plan.md`](docs/build-plan.md) for how Phases 3–6 were built and
+[`docs/05-roadmap.md`](docs/05-roadmap.md) for full status.
 
 ## Documents
 

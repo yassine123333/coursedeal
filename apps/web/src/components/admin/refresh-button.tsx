@@ -52,20 +52,20 @@ export function RefreshButton({ source, className }: RefreshButtonProps) {
         onClick={handleClick}
         disabled={status === "pending"}
         className={cn(
-          "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
-          "border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
+          "rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors",
+          "hover:bg-muted",
           "disabled:cursor-not-allowed disabled:opacity-60",
         )}
       >
         {status === "pending" ? "Starting sync…" : "Refresh now"}
       </button>
       {status === "success" && (
-        <p role="status" className="text-xs text-emerald-700">
+        <p role="status" className="text-xs text-success">
           Sync started. It runs in GitHub Actions and may take a few minutes.
         </p>
       )}
       {status === "error" && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-danger">
           {message}
         </p>
       )}

@@ -1,3 +1,4 @@
+import { RefreshButton } from "@/components/admin/refresh-button";
 import { StatCard } from "@/components/admin/stat-card";
 import { OPEN_REQUEST_STATUSES } from "@/lib/admin-requests";
 import { createClient } from "@/lib/supabase/server";
@@ -16,8 +17,7 @@ export default async function AdminDashboardPage() {
     <div>
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
-        {/* RefreshButton slot — the manual sync trigger gets dropped in here by another slice. */}
-        <div id="refresh-button-slot" />
+        <RefreshButton />
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">

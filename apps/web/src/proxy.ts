@@ -2,12 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { publicEnv } from "@/lib/env";
+import { fetchWithTimeout } from "@/lib/supabase/fetch-with-timeout";
 
 /** Refreshes the Supabase Auth session cookie on every request (needed for admin magic-link login). */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    global: { fetch: fetchWithTimeout() },
     cookies: {
       getAll() {
         return request.cookies.getAll();
