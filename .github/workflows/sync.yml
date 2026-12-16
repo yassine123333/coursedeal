@@ -1,0 +1,120 @@
+# Scheduling (Phase 6). Two independent jobs:
+#   - sync: daily ingestion run (cron) + on-demand run from the admin "Refresh now" button
+#     (workflow_dispatch with an optional `source` input), followed by the read-only
+#     coupon sweep (services/ingestion `sweep-coupons`, writes nothing).
+#   - backup: weekly `pg_dump` of the Supabase database, uploaded as a short-lived build
+#     artifact. Also reachable via workflow_dispatch with `backup: true`.
+#
+# Secrets/vars needed (repo Settings -> Secrets and variables -> Actions):
+#   DATABASE_URL          Supabase session-pooler connection string (already documented in
+#                          docs/01-architecture.md 1.5). No new secret is required for this file.
+# GITHUB_DISPATCH_TOKEN (used by apps/web, not by this workflow) is documented separately.
+name: Sync
+
+on:
+  schedule:
+    # Daily ingestion run, off-peak, not on the hour.
+    - cron: "17 3 * * *"
+    # Weekly database backup, Sunday night.
+    - cron: "32 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Source slug to sync. Leave blank to run every authorized + sync_enabled source."
+        required: false
+        default: ""
+      backup:
+        description: "Also run the pg_dump backup job."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Ingestion sync + coupon sweep
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && github.event.schedule == '17 3 * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    concurrency:
+      group: sync-${{ github.event.inputs.source || 'all' }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: services/ingestion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/ingestion/pyproject.toml
+      - run: pip install -e ".[dev]"
+
+      - name: Sync
+        id: sync
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INGEST_RUN_REF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set +e
+          SOURCE="${{ github.event.inputs.source }}"
+          if [ -n "$SOURCE" ]; then
+            python -m coursedeal_ingest sync --source "$SOURCE" --trigger manual
+          else
+            python -m coursedeal_ingest sync --all-scheduled
+          fi
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          # Don't fail the step here; the sweep step below still needs to run, and the final
+          # step decides the job's overall pass/fail based on this exit code.
+          exit 0
+
+      - name: Sweep expired coupons (read-only, always safe to run)
+        # Runs after a successful or partial sync. Skipped only when sync was refused outright
+        # (exit 2: not authorized, already running, bad input) -- a refused run means there is
+        # nothing meaningful to sweep.
+        if: steps.sync.outputs.exit_code != '2'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m coursedeal_ingest sweep-coupons --since-hours 25
+
+      - name: Fail job if sync did not succeed
+        if: steps.sync.outputs.exit_code == '1' || steps.sync.outputs.exit_code == '2'
+        run: |
+          echo "sync exited with code ${{ steps.sync.outputs.exit_code }} (1 = partial/failed, 2 = refused)"
+          exit 1
+
+  backup:
+    name: Weekly database backup
+    if: >
+      (github.event_name == 'schedule' && github.event.schedule == '32 4 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.backup == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: sync-backup
+      cancel-in-progress: false
+    steps:
+      - name: Install postgresql client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Dump database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          # Never echo $DATABASE_URL (contains the DB password) and never cat the dump file --
+          # both would leak into the public-visible job log.
+          pg_dump "$DATABASE_URL" --no-owner --no-privileges --file coursedeal-backup.sql
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coursedeal-db-backup-${{ github.run_id }}
+          path: coursedeal-backup.sql
+          retention-days: 14
