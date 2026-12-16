@@ -18,7 +18,9 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: "https://mock.supabase.co",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "mock-anon-key",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       SUPABASE_SERVICE_ROLE_KEY: "mock-service-role-key",
+      TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
     },
   },
   projects: [
