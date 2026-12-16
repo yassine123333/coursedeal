@@ -19,7 +19,10 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        # Docker Hub's anonymous-pull quota is exhausted on shared runner IP ranges and returns
+        # a misleading "authentication required" error (not a pure rate-limit message). AWS's
+        # public ECR mirror of the official images has no such auth requirement.
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -56,7 +59,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
