@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run lint && npm run test && npm run build && npm run typecheck"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
