@@ -11,7 +11,9 @@ from typing import Any
 import pytest
 
 from coursedeal_ingest.adapters.coursefolder import CourseFolderAdapter
+from coursedeal_ingest.adapters.instructor_submissions import InstructorSubmissionsAdapter
 from coursedeal_ingest.adapters.manual_import import ManualImportAdapter
+from coursedeal_ingest.config import Settings
 from coursedeal_ingest.errors import SourceNotAuthorized, SyncAlreadyRunning
 from coursedeal_ingest.pipeline import run_source
 from coursedeal_ingest.repository import Repository
@@ -260,3 +262,87 @@ def test_count_expiring_coupons_only_counts_within_window(repo: Repository, run_
     run_import([course_row(3, advertised_price="0", coupon_code="FUTURE", coupon_expires_at=FUTURE)])
     assert repo.count_expiring_coupons(now - timedelta(hours=25), now) == 1
     assert repo.count_expiring_coupons(now - timedelta(days=11), now) == 2
+
+
+# ---------------------------------------------------------------- instructor submissions
+def _settings(test_db_url: str) -> Settings:
+    return Settings(DATABASE_URL=test_db_url, _env_file=None)  # type: ignore[call-arg]
+
+
+def _insert_submission(repo: Repository, **overrides: Any) -> str:
+    row = {
+        "instructor_email": "jane@example.com",
+        "course_url": "https://www.udemy.com/course/my-course/",
+        "title": "My Course",
+        "status": "approved",
+        "list_price": None,
+        "currency": None,
+        "advertised_price": None,
+        "coupon_code": None,
+        "coupon_expires_at": None,
+    }
+    row.update(overrides)
+    row["reviewed_at"] = None if row["status"] == "pending" else datetime.now(UTC)
+    result = repo.conn.execute(
+        """insert into instructor_submissions
+             (instructor_email, course_url, title, status, list_price, currency,
+              advertised_price, coupon_code, coupon_expires_at, reviewed_at)
+           values (%(instructor_email)s, %(course_url)s, %(title)s, %(status)s::instructor_submission_status,
+                   %(list_price)s, %(currency)s, %(advertised_price)s, %(coupon_code)s, %(coupon_expires_at)s,
+                   %(reviewed_at)s)
+           returning id::text""",
+        row,
+    ).fetchone()
+    assert result is not None
+    return result["id"]
+
+
+def test_instructor_submissions_imports_only_approved_rows(repo: Repository, test_db_url: str) -> None:
+    _insert_submission(repo, status="pending", title="Still pending")
+    _insert_submission(repo, status="rejected", title="Was rejected")
+    _insert_submission(
+        repo, status="approved", title="Approved Course",
+        course_url="https://www.udemy.com/course/approved-course/",
+        list_price="49.99", currency="USD",
+        advertised_price="0", coupon_code="FREE100", coupon_expires_at=FUTURE,
+    )
+    source = repo.get_source("instructor-submissions")
+    adapter = InstructorSubmissionsAdapter(source, _settings(test_db_url))
+    result = run_source(repo, source, adapter, trigger="cli")
+    assert result.status == "succeeded"
+    assert result.counters.items_seen == 1  # only the approved row
+    assert one(repo, "select count(*) from courses") == 1
+    assert one(repo, "select title from courses") == "Approved Course"
+    kinds = {
+        r["kind"] for r in repo.conn.execute("select kind::text from price_history").fetchall()
+    }
+    assert kinds == {"list", "advertised"}
+
+
+def test_instructor_submissions_rejects_unsupported_platform(repo: Repository, test_db_url: str) -> None:
+    _insert_submission(repo, course_url="https://www.coursera.org/course/x")
+    source = repo.get_source("instructor-submissions")
+    adapter = InstructorSubmissionsAdapter(source, _settings(test_db_url))
+    result = run_source(repo, source, adapter, trigger="cli")
+    assert result.status == "partial"
+    assert result.counters.error_count == 1
+    assert one(repo, "select count(*) from courses") == 0
+
+
+def test_instructor_submissions_is_full_snapshot_retires_unapproved_courses(
+    repo: Repository, test_db_url: str,
+) -> None:
+    submission_id = _insert_submission(repo, title="Once Approved")
+    source = repo.get_source("instructor-submissions")
+    adapter = InstructorSubmissionsAdapter(source, _settings(test_db_url))
+    run_source(repo, source, adapter, trigger="cli")
+    assert one(repo, "select status::text from courses where title = 'Once Approved'") == "active"
+
+    repo.conn.execute(
+        "update instructor_submissions set status = 'rejected' where id = %s", (submission_id,)
+    )
+    adapter2 = InstructorSubmissionsAdapter(source, _settings(test_db_url))
+    result = run_source(repo, source, adapter2, trigger="cli")
+    assert result.counters.items_unavailable == 1
+    assert one(repo, "select status::text from courses where title = 'Once Approved'") == "unavailable"
+    assert one(repo, "select count(*) from course_cards") == 0  # hidden from the public view

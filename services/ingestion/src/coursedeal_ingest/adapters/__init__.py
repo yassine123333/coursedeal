@@ -8,12 +8,13 @@ from ..config import Settings
 from ..errors import UnknownAdapter
 from .base import RejectedItem, SourceAdapter, SourceRecord
 from .coursefolder import CourseFolderAdapter
+from .instructor_submissions import InstructorSubmissionsAdapter
 from .manual_import import ManualImportAdapter
 
 REGISTRY: dict[str, type[Any]] = {
     ManualImportAdapter.key: ManualImportAdapter,
     CourseFolderAdapter.key: CourseFolderAdapter,
-    # "instructor_submissions" is added in Phase 5, together with the submission form.
+    InstructorSubmissionsAdapter.key: InstructorSubmissionsAdapter,
 }
 
 

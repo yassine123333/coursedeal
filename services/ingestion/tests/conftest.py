@@ -62,7 +62,8 @@ def repo(test_db_url: str) -> Iterator[Repository]:
     r = Repository.connect(test_db_url)
     r.conn.execute(
         """truncate price_history, course_listings, course_requests, courses,
-                    synchronization_logs restart identity cascade"""
+                    synchronization_logs, instructor_submissions, contact_messages
+                    restart identity cascade"""
     )
     r.conn.execute("delete from source_category_map")
     r.conn.execute("update sources set sync_enabled = (slug = 'instructor-submissions')")
