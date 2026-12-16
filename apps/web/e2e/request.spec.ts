@@ -11,6 +11,13 @@ import { expect, test } from "@playwright/test";
  * project — see the route's Vitest tests for the handler logic itself.
  */
 test("submitting the request form shows a success state", async ({ page }) => {
+  // Printed to the test runner's stdout (visible directly in the CI log, no artifact needed) so
+  // a hang here is diagnosable without re-running — this test has been flaky in CI in a way that
+  // didn't reproduce locally, likely tied to the real current Chromium build CI installs.
+  page.on("console", (m) => console.log(`[console:${m.type()}] ${m.text()}`));
+  page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
+  page.on("requestfailed", (r) => console.log(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
+
   // Stand in for the Cloudflare Turnstile widget: render a token immediately.
   await page.addInitScript(() => {
     (window as unknown as { turnstile: unknown }).turnstile = {
@@ -39,14 +46,25 @@ test("submitting the request form shows a success state", async ({ page }) => {
     route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ ok: true }) }),
   );
 
-  await page.goto("/request");
+  await page.goto("/request", { timeout: 20_000 });
 
-  await page.getByLabel("Email").fill("student@example.com");
-  await page.getByPlaceholder("Search for a course by title…").fill("Learn");
-  await page.getByRole("button", { name: "Learn Testing" }).click();
-  await page.getByLabel(/I have read and accept/).check();
+  await page.getByLabel("Email").fill("student@example.com", { timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Submit request" }).click();
+  // Wait for the mocked course_cards response to actually land before looking for the rendered
+  // result — decouples "did the network call happen" from "did the UI pick it up", so a failure
+  // here points at the right half of the stack instead of a generic timeout on the button.
+  const searchResponse = page.waitForResponse((r) => r.url().includes("/rest/v1/course_cards"), {
+    timeout: 20_000,
+  });
+  await page.getByPlaceholder("Search for a course by title…").fill("Learn", { timeout: 20_000 });
+  await searchResponse;
 
-  await expect(page.getByRole("status")).toContainText("Thanks");
+  await page.getByRole("button", { name: "Learn Testing" }).click({ timeout: 20_000 });
+  await page.getByLabel(/I have read and accept/).check({ timeout: 20_000 });
+
+  const submitResponse = page.waitForResponse((r) => r.url().includes("/api/requests"), { timeout: 20_000 });
+  await page.getByRole("button", { name: "Submit request" }).click({ timeout: 20_000 });
+  await submitResponse;
+
+  await expect(page.getByRole("status")).toContainText("Thanks", { timeout: 20_000 });
 });
