@@ -4,7 +4,13 @@ import { type NextRequest, NextResponse } from "next/server";
 import { publicEnv } from "@/lib/env";
 import { fetchWithTimeout } from "@/lib/supabase/fetch-with-timeout";
 
-/** Refreshes the Supabase Auth session cookie on every request (needed for admin magic-link login). */
+/**
+ * Refreshes the Supabase Auth session cookie so admin magic-link sessions stay valid across
+ * navigations. Scoped to /admin and /api/admin only (see `config.matcher` below) — public pages
+ * and the public API routes (requests/contact/instructor-submissions) are anonymous and don't
+ * carry a session, so running this on every request would add a pointless auth round-trip to
+ * every page load for no benefit.
+ */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -32,5 +38,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/admin/:path*", "/api/admin/:path*"],
 };
