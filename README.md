@@ -2,12 +2,14 @@
 
 A course discovery marketplace that aggregates course listings **only from sources that authorize it**, tracks prices honestly, and handles customer course requests.
 
-**Status: Phases 0–2 complete, Phase 3 (ingestion side) delivered, Phase 4 underway.** Design
+**Status: Phases 0–2 complete, Phase 3 (ingestion side) delivered, Phases 4–5 underway.** Design
 documents, a tested database schema, seed data, CI, the Python ingestion service
-([`services/ingestion`](services/ingestion/README.md), 47 tests), and the first slice of the
-public web app ([`apps/web`](apps/web)). The schema is live on Supabase project
-`dbdwphgptjfuaibwvfxx` (region eu-west-3, Paris). See [`docs/build-plan.md`](docs/build-plan.md)
-for how Phases 3–6 are being built and [`docs/05-roadmap.md`](docs/05-roadmap.md) for status.
+([`services/ingestion`](services/ingestion/README.md), 47 tests), and the public + admin web app
+([`apps/web`](apps/web)): public pages, the request/contact/instructor-submission forms and their
+server routes, and the admin dashboard (magic-link login, requests queue, instructor-submissions
+review queue, sources, sync logs). The schema is live on Supabase project `dbdwphgptjfuaibwvfxx`
+(region eu-west-3, Paris). See [`docs/build-plan.md`](docs/build-plan.md) for how Phases 3–6 are
+being built and [`docs/05-roadmap.md`](docs/05-roadmap.md) for status.
 
 ## Documents
 

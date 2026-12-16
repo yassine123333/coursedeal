@@ -90,6 +90,36 @@ export interface CustomerRow {
   consent_version: string;
 }
 
+export type InstructorSubmissionStatus = "pending" | "approved" | "rejected";
+
+export interface InstructorSubmissionRow {
+  id: string;
+  instructor_email: string;
+  course_url: string;
+  title: string;
+  list_price: number | null;
+  currency: string | null;
+  advertised_price: number | null;
+  coupon_code: string | null;
+  coupon_expires_at: string | null;
+  status: InstructorSubmissionStatus;
+  admin_notes: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContactMessageRow {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  admin_notes: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
 export interface SyncLogRow {
   id: string;
   source_id: string;
