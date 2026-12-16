@@ -85,6 +85,19 @@ class RawListing(BaseModel):
         return self
 
 
+class PriceHistoryPoint(BaseModel):
+    """One observation read back for the course-page price chart. Read model, not written."""
+
+    kind: PriceKind
+    amount: Decimal
+    currency: str
+    coupon_code: str | None = None
+    coupon_expires_at: datetime | None = None
+    verified_at: datetime | None = None
+    observed_at: datetime
+    source_name: str
+
+
 class UpsertOutcome(BaseModel):
     action: Literal["inserted", "updated", "unchanged"]
     course_id: str

@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 
 from .adapters.base import SourceRecord
 from .errors import SyncAlreadyRunning, UnknownSource
-from .models import PriceObservation, RawListing, UpsertOutcome
+from .models import PriceHistoryPoint, PriceObservation, RawListing, UpsertOutcome
 from .normalize import canonicalize_url, content_hash, short_hash, slugify
 
 DUPLICATE_TITLE_SIMILARITY = 0.9
@@ -275,6 +275,36 @@ class Repository:
         return result
 
     # -- prices -------------------------------------------------------------------------
+    def price_history_for_course(self, course_id: str) -> list[PriceHistoryPoint]:
+        """Every price observation for a course, oldest first, for the course-page chart.
+
+        Reads straight from the append-only price_history table, so this always reflects the
+        full history even for kinds/coupons the public course_cards view currently hides.
+        """
+        rows = self.conn.execute(
+            """select ph.kind, ph.amount, ph.currency, ph.coupon_code, ph.coupon_expires_at,
+                      ph.verified_at, ph.observed_at, s.name as source_name
+                 from price_history ph
+                 join sources s on s.id = ph.source_id
+                where ph.course_id = %s
+                order by ph.observed_at asc, ph.id asc""",
+            (course_id,),
+        ).fetchall()
+        return [PriceHistoryPoint(**r) for r in rows]
+
+    def count_expiring_coupons(self, since: datetime, until: datetime) -> int:
+        """How many coupons (advertised/verified) expired in a window. Read-only; the public
+        course_cards view already hides any expired coupon on its own — this is only the
+        number a monitoring job (CLI `sweep-coupons`, the nightly GitHub Action) reports."""
+        row = self.conn.execute(
+            """select count(*) as n from price_history
+                where coupon_code is not null
+                  and coupon_expires_at > %s and coupon_expires_at <= %s""",
+            (since, until),
+        ).fetchone()
+        assert row is not None
+        return int(row["n"])
+
     def _add_price_if_changed(
         self, course_id: str, source_id: str, obs: PriceObservation, run_id: str
     ) -> int:

@@ -4,8 +4,14 @@
   validate --file courses.csv               check an import file without touching the database
   sync --source SLUG [--file F] [...]       run one source
   sync --all-scheduled                      run every authorized + sync_enabled source
+  sweep-coupons [--since-hours N]           report coupons that expired in the last N hours
 
 Exit codes: 0 ok, 1 partial/failed run, 2 refused (not authorized / already running / bad input).
+
+Coupons are never "expired" by writing to price_history (it is append-only); the public
+course_cards view already excludes any coupon whose coupon_expires_at has passed. sweep-coupons
+is a read-only monitoring step for the nightly job: it reports how many coupons just expired so
+that is visible in the Action logs, it changes nothing in the database.
 """
 
 from __future__ import annotations
@@ -14,6 +20,7 @@ import argparse
 import logging
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +55,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _sources(repo)
         if args.command == "sync":
             return _sync(repo, settings, args)
+        if args.command == "sweep-coupons":
+            return _sweep_coupons(repo, args.since_hours)
     except IngestError as exc:
         log.error("refused", extra={"reason": str(exc)})
         print(f"refused: {exc}", file=sys.stderr)  # noqa: T201
@@ -73,6 +82,15 @@ def _parser() -> argparse.ArgumentParser:
         "--full-snapshot",
         action="store_true",
         help="the file lists the source's entire catalogue; mark unseen courses unavailable",
+    )
+    sweep = sub.add_parser(
+        "sweep-coupons", help="report coupons that expired recently (read-only, no writes)"
+    )
+    sweep.add_argument(
+        "--since-hours",
+        type=int,
+        default=25,
+        help="how many hours back to look (default 25h: covers a daily cron with margin)",
     )
     return p
 
@@ -123,6 +141,15 @@ def _sync(repo: Repository, settings: Settings, args: argparse.Namespace) -> int
         if result.status != "succeeded":
             worst = max(worst, 1)
     return worst
+
+
+def _sweep_coupons(repo: Repository, since_hours: int) -> int:
+    until = datetime.now(UTC)
+    since = until - timedelta(hours=since_hours)
+    count = repo.count_expiring_coupons(since, until)
+    log.info("coupons expired", extra={"since_hours": since_hours, "count": count})
+    print(f"{count} coupon(s) expired in the last {since_hours}h (now hidden from course_cards)")  # noqa: T201
+    return 0
 
 
 if __name__ == "__main__":

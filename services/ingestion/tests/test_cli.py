@@ -47,3 +47,20 @@ def test_cli_sync_and_refusals(
     # scheduled run: manual-import is not enabled for schedule; instructor-submissions has no
     # adapter yet (Phase 5) so it is skipped rather than failing
     assert main(["sync", "--all-scheduled"]) == 0
+
+
+def test_sweep_coupons_is_read_only_and_reports_count(
+    repo: Repository, test_db_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", test_db_url)
+    path = write_csv(tmp_path / "c.csv", [course_row(1, advertised_price="0", coupon_code="X",
+                                                      coupon_expires_at="2026-12-14T00:00:00+00:00")])
+    assert main(["sync", "--source", "manual-import", "--file", str(path)]) == 0
+    before = repo.conn.execute("select count(*) as n from price_history").fetchone()["n"]  # type: ignore[index]
+
+    assert main(["sweep-coupons", "--since-hours", "9999"]) == 0
+    assert "1 coupon(s) expired" in capsys.readouterr().out
+
+    after = repo.conn.execute("select count(*) as n from price_history").fetchone()["n"]  # type: ignore[index]
+    assert before == after  # read-only: no row was added, changed, or removed

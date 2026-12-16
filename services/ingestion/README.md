@@ -20,6 +20,7 @@ python -m coursedeal_ingest validate --file examples/courses.sample.csv   # offl
 python -m coursedeal_ingest sync --source manual-import --file my-courses.csv
 python -m coursedeal_ingest sync --source manual-import --file full-list.csv --full-snapshot
 python -m coursedeal_ingest sync --all-scheduled            # what the GitHub Action runs (Phase 6)
+python -m coursedeal_ingest sweep-coupons --since-hours 25   # read-only: report expired coupons
 ```
 
 Exit codes: `0` ok · `1` run finished with rejected rows or failed · `2` refused
@@ -60,6 +61,18 @@ Write only facts, links and text of your own. Do not paste descriptions copied f
 6. **Staleness.** After a clean full snapshot, courses with no remaining listing become `unavailable`
    (and come back automatically if they reappear).
 7. **Log.** Counts, rejected rows and unmapped categories are written to `synchronization_logs`.
+
+## Price tracking (Phase 3)
+
+`price_history` is append-only, so a coupon is never "expired" by writing to it. The public
+`course_cards` view already excludes any `advertised`/`verified` row whose `coupon_expires_at` has
+passed — that guarantee holds regardless of whether any job ever runs. `sweep-coupons` is a
+read-only monitoring step for the nightly schedule (Phase 6): it reports how many coupons expired
+in the window so that's visible in the Action logs; it writes nothing.
+
+`Repository.price_history_for_course(course_id)` returns every observation for a course, oldest
+first, including kinds and expired coupons the public view hides — this is what the web app's
+course-page price chart (Phase 4) reads through a server route.
 
 ## Adding a source
 

@@ -212,3 +212,34 @@ def test_concurrent_start_only_one_wins(repo: Repository, test_db_url: str) -> N
     for t in threads:
         t.join()
     assert sorted(outcomes) == ["rejected", "rejected", "rejected", "started"]
+
+
+def test_price_history_for_course_is_ordered_oldest_first(repo: Repository, run_import: Any) -> None:
+    run_import([course_row(1, list_price="49.99")])
+    run_import([course_row(1, list_price="39.99")])
+    course_id = one(repo, "select id from courses")
+    history = repo.price_history_for_course(str(course_id))
+    assert [float(p.amount) for p in history] == [49.99, 39.99]
+    assert history[0].observed_at <= history[1].observed_at
+    assert all(p.source_name == "Manual admin import" for p in history)
+
+
+def test_price_history_for_course_includes_expired_coupons(repo: Repository, run_import: Any) -> None:
+    # Unlike course_cards, the raw history keeps everything that was ever observed.
+    run_import([course_row(1, advertised_price="0", coupon_code="OLD", coupon_expires_at=PAST)])
+    course_id = one(repo, "select id from courses")
+    history = repo.price_history_for_course(str(course_id))
+    kinds = {p.kind for p in history}
+    assert "advertised" in kinds
+    assert next(p for p in history if p.kind == "advertised").coupon_code == "OLD"
+
+
+def test_count_expiring_coupons_only_counts_within_window(repo: Repository, run_import: Any) -> None:
+    now = datetime.now(UTC)
+    run_import([course_row(1, advertised_price="0", coupon_code="RECENT",
+                            coupon_expires_at=(now - timedelta(hours=2)).isoformat())])
+    run_import([course_row(2, advertised_price="0", coupon_code="OLDER",
+                            coupon_expires_at=(now - timedelta(days=10)).isoformat())])
+    run_import([course_row(3, advertised_price="0", coupon_code="FUTURE", coupon_expires_at=FUTURE)])
+    assert repo.count_expiring_coupons(now - timedelta(hours=25), now) == 1
+    assert repo.count_expiring_coupons(now - timedelta(days=11), now) == 2
