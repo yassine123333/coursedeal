@@ -6,9 +6,6 @@ import { safeData } from "@/lib/safe-query";
 import { createClient } from "@/lib/supabase/server";
 import type { CourseCard as CourseCardRow } from "@/lib/supabase/types";
 
-// Reads live Supabase data per request — a blocking dynamic route rather than Suspense-streamed.
-export const instant = false;
-
 interface SearchPageProps {
   searchParams: Promise<{ q?: string }>;
 }

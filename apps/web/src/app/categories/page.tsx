@@ -6,9 +6,6 @@ import { safeData } from "@/lib/safe-query";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/lib/supabase/types";
 
-// Reads live Supabase data per request — a blocking dynamic route rather than Suspense-streamed.
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Categories",
   description: "Browse CourseDeal's course categories.",

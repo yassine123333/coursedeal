@@ -7,10 +7,6 @@ import { safeData } from "@/lib/safe-query";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, CourseCard as CourseCardRow } from "@/lib/supabase/types";
 
-// This page reads live Supabase data per request; it can't be statically prerendered, so it's a
-// blocking (non-streamed) dynamic route rather than wrapped in Suspense.
-export const instant = false;
-
 const SECTION_SIZE = 8;
 const CATEGORY_GRID_SIZE = 8;
 

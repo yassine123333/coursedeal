@@ -13,9 +13,6 @@ import { safeCount, safeData } from "@/lib/safe-query";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, CourseCard as CourseCardRow } from "@/lib/supabase/types";
 
-// Reads live Supabase data per request — a blocking dynamic route rather than Suspense-streamed.
-export const instant = false;
-
 interface CategoryPageProps {
   params: Promise<{ slug: string[] }>;
   searchParams: Promise<{ page?: string }>;
@@ -45,10 +42,6 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   // Excludes this route from build-time prerendering (it always needs live per-request data).
-  // Note: under Cache Components, the root layout still streams as a static shell ahead of this
-  // page's content, so notFound() below intentionally keeps the HTTP status at 200 — Next.js
-  // adds a `noindex` meta tag instead (see docs: app/api-reference/file-conventions/loading.md
-  // "Status codes"). The e2e tests assert on the rendered 404 UI + noindex tag, not the status.
   await connection();
 
   const { slug } = await params;

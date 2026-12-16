@@ -8,9 +8,6 @@ import { safeCount, safeData } from "@/lib/safe-query";
 import { createClient } from "@/lib/supabase/server";
 import type { CourseCard as CourseCardRow } from "@/lib/supabase/types";
 
-// Reads live Supabase data per request — a blocking dynamic route rather than Suspense-streamed.
-export const instant = false;
-
 export const metadata: Metadata = {
   title: "Popular courses",
   description: "The most popular courses on CourseDeal.",

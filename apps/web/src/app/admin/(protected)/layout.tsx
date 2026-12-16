@@ -4,11 +4,6 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { Container } from "@/components/ui/container";
 import { createClient } from "@/lib/supabase/server";
 
-// Every admin page reads the session (cookies) and queries the database — there's nothing to
-// prerender here, so render this whole subtree as a normal blocking (dynamic) route rather than
-// fighting Cache Components' static/Suspense model for an authenticated-only dashboard.
-export const instant = false;
-
 /**
  * Gates everything under /admin (except /admin/login, which lives outside this route group)
  * on an authenticated Supabase Auth session that is also listed in `admin_users`. The
