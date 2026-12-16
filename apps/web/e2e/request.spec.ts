@@ -18,20 +18,22 @@ test("submitting the request form shows a success state", async ({ page }) => {
   page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
   page.on("requestfailed", (r) => console.log(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
 
-  // Stand in for the Cloudflare Turnstile widget: render a token immediately.
-  await page.addInitScript(() => {
-    (window as unknown as { turnstile: unknown }).turnstile = {
-      render: (container: HTMLElement, options: { callback: (token: string) => void }) => {
-        options.callback("test-token");
-        return "mock-widget-id";
-      },
-      reset: () => {},
-    };
-  });
-
-  // Avoid depending on real network access to Cloudflare's CDN for the Turnstile script.
+  // Stand in for the Cloudflare Turnstile widget. Defined *inside* the mocked script body (not
+  // via addInitScript) so `window.turnstile` only exists once the script has actually executed —
+  // matching how the real script behaves and how next/script's `onReady` decides the script has
+  // loaded, rather than racing an init-script against that callback.
   await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js", (route) =>
-    route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: `window.turnstile = {
+        render: function (container, options) {
+          options.callback("test-token");
+          return "mock-widget-id";
+        },
+        reset: function () {},
+      };`,
+    }),
   );
 
   await page.route("**/rest/v1/course_cards*", (route) =>
