@@ -18,7 +18,7 @@ coursedeal/
 │   ├── migrations/
 │   │   ├── 20261215000000_initial_schema.sql  ✅
 │   │   └── 20261215000100_advisor_fixes.sql   ✅
-│   ├── seed.sql                               ✅  13 categories, 3 sources
+│   ├── seed.sql                               ✅  13 top-level + 8 Development subcategories, 3 sources
 │   └── tests/
 │       ├── supabase_stubs.sql                 ✅
 │       ├── schema_rules_test.sql              ✅  32 behavioural checks

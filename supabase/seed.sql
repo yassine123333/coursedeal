@@ -46,3 +46,48 @@ values
    '2026-12-16', '2026-12-15', '2026-12-15', 5000, 300, false,
    'Authorized 2026-12-16, scoped (see docs/04-source-permission-assessment.md §4.2.1). authorization_evidence is still null (email not stored) and commercial republication is not addressed -- close both before relying on this commercially. sync_enabled stays false until a supervised test run is reviewed.')
 on conflict (slug) do nothing;
+
+-- Development subcategories CourseFolder actually tags courses with (observed in
+-- course_listings.source_category after the first live sync -- see
+-- docs/sources/coursefolder-findings.md). All eight are real, standard Udemy subcategories
+-- under "Development", not invented here. Must come after the top-level categories insert
+-- above (needs 'development' to already exist) -- this is why it lives in seed.sql rather
+-- than a migration: a migration can't assume seed data has already run.
+insert into public.categories (parent_id, slug, name, sort_order)
+select (select id from public.categories where parent_id is null and slug = 'development'),
+       v.slug, v.name, v.sort_order
+from (values
+  ('web-development',      'Web Development',      1),
+  ('mobile-development',   'Mobile Development',    2),
+  ('programming-languages','Programming Languages', 3),
+  ('game-development',     'Game Development',      4),
+  ('software-testing',     'Software Testing',      5),
+  ('software-engineering', 'Software Engineering',  6),
+  ('no-code-development',  'No-Code Development',   7),
+  ('data-science',         'Data Science',          8)
+) as v(slug, name, sort_order)
+where not exists (
+  select 1 from public.categories c
+   where c.parent_id = (select id from public.categories where parent_id is null and slug = 'development')
+     and c.slug = v.slug
+);
+
+-- The generic category-resolution fallback in repository.py only matches *top-level*
+-- categories (parent_id is null), so each of these needs an explicit source_category_map
+-- entry to resolve at all -- adding the category row alone isn't enough.
+insert into public.source_category_map (source_id, source_category, category_id)
+select (select id from public.sources where slug = 'coursefolder'), v.label, c.id
+from (values
+       ('Web Development',       'web-development'),
+       ('Mobile Development',    'mobile-development'),
+       ('Programming Languages', 'programming-languages'),
+       ('Game Development',      'game-development'),
+       ('Software Testing',      'software-testing'),
+       ('Software Engineering',  'software-engineering'),
+       ('No-Code Development',   'no-code-development'),
+       ('Data Science',          'data-science')
+     ) as v(label, slug)
+join public.categories c
+  on c.slug = v.slug
+ and c.parent_id = (select id from public.categories where parent_id is null and slug = 'development')
+on conflict (source_id, source_category) do nothing;
