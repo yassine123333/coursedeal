@@ -1,7 +1,14 @@
-# Scheduling (Phase 6). Two independent jobs:
+# Scheduling (Phase 6). Three independent jobs:
 #   - sync: daily ingestion run (cron) + on-demand run from the admin "Refresh now" button
 #     (workflow_dispatch with an optional `source` input), followed by the read-only
-#     coupon sweep (services/ingestion `sweep-coupons`, writes nothing).
+#     coupon sweep (services/ingestion `sweep-coupons`, writes nothing). --all-scheduled
+#     already skips any source that isn't both authorized and sync_enabled, so this job
+#     is harmless even while every source but instructor-submissions stays disabled.
+#   - sync-coursefolder: a separate, slower weekly cron, kept apart from the daily catch-all
+#     on purpose -- coursefolder was only authorized 2026-12-16 (see
+#     docs/04-source-permission-assessment.md §4.2.1) and its own adapter still refuses to
+#     run unless sources.sync_enabled is true, which it isn't yet. This job is a no-op
+#     (exit 2, "refused") until a human flips that flag after reviewing a supervised test run.
 #   - backup: weekly `pg_dump` of the Supabase database, uploaded as a short-lived build
 #     artifact. Also reachable via workflow_dispatch with `backup: true`.
 #
@@ -15,6 +22,8 @@ on:
   schedule:
     # Daily ingestion run, off-peak, not on the hour.
     - cron: "17 3 * * *"
+    # Weekly CourseFolder run, Wednesday, a different off-peak minute from the other two.
+    - cron: "41 2 * * 3"
     # Weekly database backup, Sunday night.
     - cron: "32 4 * * 0"
   workflow_dispatch:
@@ -88,6 +97,43 @@ jobs:
         run: |
           echo "sync exited with code ${{ steps.sync.outputs.exit_code }} (1 = partial/failed, 2 = refused)"
           exit 1
+
+  sync-coursefolder:
+    name: Weekly CourseFolder sync
+    if: >
+      (github.event_name == 'workflow_dispatch' &&
+       (github.event.inputs.source == '' || github.event.inputs.source == 'coursefolder')) ||
+      (github.event_name == 'schedule' && github.event.schedule == '41 2 * * 3')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: sync-coursefolder
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: services/ingestion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/ingestion/pyproject.toml
+      - run: pip install -e ".[dev]"
+
+      - name: Sync coursefolder
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INGEST_RUN_REF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set +e
+          python -m coursedeal_ingest sync --source coursefolder --trigger schedule
+          code=$?
+          if [ "$code" = "2" ]; then
+            echo "refused (exit 2) -- expected while sources.sync_enabled stays false for coursefolder"
+            exit 0
+          fi
+          exit $code
 
   backup:
     name: Weekly database backup

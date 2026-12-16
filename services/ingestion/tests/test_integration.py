@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -153,8 +154,11 @@ def test_category_mapping_table_and_unmapped_labels(repo: Repository, run_import
 
 # ---------------------------------------------------------------- authorization and concurrency
 def test_unauthorized_source_is_refused_everywhere(repo: Repository, tmp_path: Path) -> None:
-    source = repo.get_source("coursefolder")
-    assert source.access_status == "pending_permission"
+    # coursefolder is authorized but not sync_enabled in the seed data (see
+    # docs/04-source-permission-assessment.md §4.2.1) -- override to a genuinely unauthorized
+    # status here so this test doesn't depend on that real-world fact staying put.
+    source = replace(repo.get_source("coursefolder"), access_status="pending_permission",
+                      sync_enabled=False)
     with pytest.raises(SourceNotAuthorized):
         CourseFolderAdapter(source)
     path = write_csv(tmp_path / "x.csv", [course_row(1)])
@@ -162,6 +166,19 @@ def test_unauthorized_source_is_refused_everywhere(repo: Repository, tmp_path: P
         run_source(repo, source, ManualImportAdapter(source, None, file=path), trigger="cli")
     assert one(repo, "select count(*) from courses") == 0
     assert one(repo, "select count(*) from synchronization_logs") == 0
+
+
+def test_coursefolder_authorized_but_sync_disabled_is_refused_for_scheduled_runs(
+    repo: Repository,
+) -> None:
+    # Reflects the real seed state: access_status='authorized', sync_enabled=false. A manual
+    # ("cli") run is gated by sync_enabled only inside CourseFolderAdapter's own constructor
+    # (stricter than the generic pipeline gate, on purpose -- see the adapter's docstring).
+    source = repo.get_source("coursefolder")
+    assert source.access_status == "authorized"
+    assert source.sync_enabled is False
+    with pytest.raises(SourceNotAuthorized):
+        CourseFolderAdapter(source)
 
 
 def test_scheduled_trigger_requires_sync_enabled(repo: Repository, tmp_path: Path) -> None:

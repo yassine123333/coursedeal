@@ -41,6 +41,8 @@ values
    'Run on demand from the CLI; not scheduled.'),
 
   ('coursefolder', 'CourseFolder', 'https://coursefolder.net', 'coursefolder',
-   'pending_permission', null, null, '2026-12-15', '2026-12-15', 5000, 300, false,
-   'No API/feed/licence found on 2026-12-15; terms page unreachable. Written permission requested. Do not enable without recorded permission.')
+   'authorized',
+   'Email attributed to CourseFolder Support (support@coursefolder.net), reported by the operator on 2026-12-16 (received at the operator''s personal mailbox; original not verified by the developer). It permits automated access to publicly available pages for data collection, subject to CourseFolder terms of service, rate limits and data-protection requirements, and asks that activity not disrupt the platform. Scope kept narrow: facts and links only (title, canonical URL, category, listed price, coupon code and expiry), each linking back to the original source; no copied descriptions; images hotlinked or omitted. It does not explicitly address commercial republication, so confirm with CourseFolder if the site monetises. Conservative limits: 5 s between requests, 300 requests per run. Stop on 403/429 or any removal of permission.',
+   '2026-12-16', '2026-12-15', '2026-12-15', 5000, 300, false,
+   'Authorized 2026-12-16, scoped (see docs/04-source-permission-assessment.md §4.2.1). authorization_evidence is still null (email not stored) and commercial republication is not addressed -- close both before relying on this commercially. sync_enabled stays false until a supervised test run is reviewed.')
 on conflict (slug) do nothing;

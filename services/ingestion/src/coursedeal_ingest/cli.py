@@ -83,6 +83,13 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="the file lists the source's entire catalogue; mark unseen courses unavailable",
     )
+    s.add_argument(
+        "--max-requests",
+        type=int,
+        default=None,
+        help="override the source's configured request cap for this run only "
+             "(e.g. a small supervised test run before enabling sync_enabled)",
+    )
     sweep = sub.add_parser(
         "sweep-coupons", help="report coupons that expired recently (read-only, no writes)"
     )
@@ -136,6 +143,8 @@ def _sync(repo: Repository, settings: Settings, args: argparse.Namespace) -> int
                 log.warning("manual_import needs --file; skipping", extra={"source": source.slug})
                 continue
             options = {"file": args.file, "full_snapshot": args.full_snapshot}
+        elif source.adapter_key == "coursefolder" and args.max_requests:
+            options = {"max_requests_override": args.max_requests}
         adapter = build_adapter(source, settings, **options)
         result = run_source(repo, source, adapter, trigger=trigger, run_ref=settings.run_ref)
         if result.status != "succeeded":

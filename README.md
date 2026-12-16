@@ -23,7 +23,7 @@ See [`docs/build-plan.md`](docs/build-plan.md) for how Phases 3–6 were built a
 
 ## Key finding
 
-CourseFolder (coursefolder.net) offers no API, no feed, and no reachable terms granting reuse. Most of its content (descriptions, images) belongs to Udemy instructors. Its adapter therefore ships **disabled**, and the database will not let it be enabled until written permission is recorded. Udemy's Affiliate API has been closed to access since January 2025. The MVP's authorized sources are **instructor submissions** and **manual admin import**.
+CourseFolder (coursefolder.net) was authorized 2026-12-16 on a scoped basis (facts/links only, conservative rate limits — see `docs/04-source-permission-assessment.md` §4.2.1); its adapter is implemented and passed a supervised 20-request live test against a local database, but `sync_enabled` stays **false** in the live project pending review (two gaps remain: the authorization evidence isn't archived, and commercial republication isn't addressed). Udemy's Affiliate API has been closed to access since January 2025. The MVP's active sources are **instructor submissions** and **manual admin import**.
 
 ## Stack
 

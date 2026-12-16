@@ -41,7 +41,7 @@ coursedeal/
 │       │       ├── base.py                    SourceAdapter protocol + registry
 │       │       ├── manual_import.py           CSV/JSON import (authorized)
 │       │       ├── instructor_submissions.py  P5: reads approved submissions (authorized)
-│       │       └── coursefolder.py            locked skeleton, refuses to run unless authorized
+│       │       └── coursefolder.py            implemented; refuses to run unless sync_enabled
 │       └── tests/                             pytest, recorded fixtures, no live network
 ├── apps/
 │   └── web/                                   P4–P5
